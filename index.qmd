@@ -1,7 +1,7 @@
 ---
 title: "Correlated pillars in the DEE Index: finding what is specifically weak in each country"
 subtitle: "A proposal for the authors of the Digital Entrepreneurship Ecosystem Index"
-date: "28 December 2026"
+date: "29 December 2026"
 format:
   html:
     embed-resources: true
@@ -28,7 +28,10 @@ clear <- r$lead >= 3; clear0 <- r$lead0 >= 3; ch <- r$w_old != r$w_new; clr <- m
 s <- at("IND"); lv <- 100 * level(r$P); size <- setNames(cor(r$S, log(M$pop), use = "pairwise")[, 1], pillars$code)
 low <- M$income %in% "Low income"; three <- c(4, 6, 7); pub3 <- mean(r$w_old[low] %in% three); new3 <- mean(r$w_new[low] %in% three); mv <- which.max(abs(f$shift))
 b7 <- 3; ft <- f$fair$table; rownames(ft) <- ft$what; gp <- f$eq$gap_p; gz <- f$eq$gap_z; gq <- f$eq$gap_quad
+q <- readRDS("outputs/rules.rds"); sd_ <- q$side; wp <- q$now$pfb$w[s, ]; ws <- q$now$soft$w[s, ]; o3 <- q$order[q$order$years == 3, ]; g5 <- q$grow[q$grow$years == 5, ]
+near_lit <- r$Z[c(s, s), ]; near_lit[, 6] <- r$Z[s, 4] + c(-1e-6, 1e-6); jump <- combine(near_lit, 1, "pfb")$w[, 6]; cost <- 100 * q$now$map$lost[s, ] * plain(r$Z[s, , drop = FALSE])[1, ]
 # Facts that the text relies on; the report stops here if one of them changes
+stopifnot(q$now$map$b[s] == 4, all(q$now$map$ref[s, 7:12] == 4), all(q$now$map$ref[s, 4:6] == 1), sum(cost[c(4, 6)]) < .01, order(r$Z[s, ])[1:2] == c(4, 6), all(sd_$rho > .9985), all(sd_$falls == 0), q$room["n", c("pfb", "map")] == 0, q$income["none"] == max(q$income), all(q$grow$b < 0), all(q$order$b < 0), all(q$order$t > -2), all(q$order$negative == 0), q$order$place == c(5, 3, 3), which.min(q$choice$same) == 4, q$by_group["DTE", "map"] == 0)
 both <- function(iso) clear[at(iso)] && clear0[at(iso)]
 stopifnot(r$w_old[s] == 6, r$w_new[s] == 4, which.max(r$P[s, ]) == 10, both("IND"), both("HUN"), both("CHE"), clear[at("PAN")], r$w_old[at("HUN")] == 6, r$w_new[at("HUN")] == 6, r$w_old[at("CHE")] == 8, r$w_new[at("CHE")] == 4,
   r$w_old[at("PAN")] == 11, r$w_new[at("PAN")] == 4, lv[s] > 40, lv[s] < 60, all(gz < gp), G(1, 1, "falls") == 0, z$safe["1.5"] == 0, M$country[mv] == "Seychelles", identical(M$iso[order(-r$new)][1:5], M$iso[order(-r$old)][1:5]),
@@ -73,6 +76,7 @@ These scores then go through the penalty and the averages exactly as today.
 3. **The ranking hardly moves.** The average country moves by `r n1(mean(abs(f$shift)))` places.
 4. **The weakest pillar changes for some countries.** For `r pc(1 - f$same)` another pillar is named. In most of these cases the first two pillars are close, and both should be named. For `r pc(clr)` of countries the change is clear.
 5. **The step is a small table of averages:** five levels for each of the twelve pillars. It needs no regression.
+6. **The penalty itself could also be revised, but the data do not ask for it.** We tested two other rules, a `r d("soft", "soft minimum")` and a `r d("map", "dependency map")` (section 8). They give almost the same ranking. Each has its advantages, and we show them as options, not as part of the proposal.
 
 ::: {.content-visible when-format="html"}
 ::: {.read}
@@ -106,7 +110,7 @@ The index starts from 90 sub-indicators, which are combined into 64 indicators, 
 
 **What it shows.** India's lowest pillar is Digital Rights (`r sc("IND", 6)`). Digital Absorption, its highest pillar (`r sc("IND", 10)`), is far ahead and loses `r n1(100 * (r$P[s, 10] - r$H[s, 10]))` points. Digital Literacy (`r sc("IND", 4)`) is close and loses only `r n1(100 * (r$P[s, 4] - r$H[s, 4]))`. Without the penalty the index would be `r n1(index(r$P)[s])`. With it, the published index is `r n1(r$old[s])`.
 
-**What it means.** Strengths cannot fully work while one part of the ecosystem lags. We keep this idea, and the formula, throughout.
+**What it means.** Strengths cannot fully work while one part of the ecosystem lags. The proposal keeps this idea and the formula. Section 8 looks at two other ways to apply it.
 :::
 
 **We reproduced the published index.** We repeated every step from the 90 sub-indicators, for 173 countries and 2017–2024. The pillars before and after the penalty and the DEE Index all match the published values (largest difference in the index: `r sprintf("%.4f", f$replication$largest_gap[5])` points; details in Appendix B). Every comparison below therefore starts from the original calculation.
@@ -294,7 +298,7 @@ One country, followed through the four steps, in the published and in the propos
 
 ::: {.content-visible when-format="html"}
 ::: {.lead-in}
-Every version in this report comes from the same formula. The control bar has a button for each named version and two dials for everything in between.
+Every version in this report is calculated in the same steps. The control bar has a button for each named version and two dials for everything in between. Versions 4 and 5 use other rules for the penalty, explained in [section 8](#rules).
 :::
 
 | | The question | At one end | At the other end |
@@ -375,7 +379,117 @@ For `r pc(1 - f$same)` of countries the proposed version names another pillar. T
 
 The distances from usual in Matchmaking and Digital Scaleup Support are higher in more populous countries (correlation with log population `r n2(size["matchmaking"])` and `r n2(size["scaleup"])`), and those in Digital Rights are lower (`r n2(size["rights"])`). For the first two, a likely reason is that they include total numbers, such as developers, technology companies and GDP, beside per-capita figures. A large country then scores higher than a small one with the same conditions per person. It is worth deciding whether market size is meant to count this much.
 
-## 8. Limits
+## 8. Two other ways to count a weakness {#rules}
+
+::: {.lead-in}
+Our proposal keeps the published penalty. This section shows two rules that could replace it, and what speaks for and against each. Both start from the level-adjusted pillars.
+:::
+
+`r note("weight", "soft", "map", "arrow")`
+
+**Why look further?** The concept paper notes that the penalty relies "on an arbitrary penalty function", and calls this "a known limitation". Two of its features can be questioned:
+
+- **Everything depends on one pillar.** When two pillars are almost equally weak, a very small difference decides which of them counts.
+- **Every pillar is compared with every other.** It does not matter whether one really relies on the other.
+
+**What all rules have in common.** Under every rule, each pillar has a `r d("weight", "weight")`: the points that the index gains when this pillar rises by one point. The weights of a country add up to 100%. The rules only differ in how they share them out.
+
+| | Published penalty | Soft minimum | Dependency map |
+|:------|:--------|:--------|:--------|
+| **A pillar is compared with** | the weakest pillar | all pillars | the weakest pillar it relies on |
+| **More weight goes to** | the weakest pillar only | every low pillar, the lowest most | the weakest pillar that others rely on |
+| **What has to be chosen** | the formula and its strength | how many points lower counts double | six arrows, the formula and its strength |
+
+### The soft minimum: no jump
+
+The `r d("soft", "soft minimum")` replaces the penalty and the averages with one formula:
+
+> **DEE = −(1/θ) · ln( average of e^−θ·pillar^ )**
+
+The number θ sets the strength. We set it so that a pillar `r 100 * half` points lower counts twice as much. The average penalty is then almost the same as in the proposal (about `r n1(sd_["soft","penalty"])` points).
+
+`r fig("count", "weights", "fig11_weights.png", if (html) "Weight of each pillar, for the selected country. Grey: published penalty. Blue: soft minimum. Dashed: equal weights." else "Weight of each pillar for India, 2024. Grey: published penalty. Blue: soft minimum. Dashed: equal weights.")`
+
+::: {.read}
+**How to read it.** Left: the longer the bar, the more this pillar counts. Right: what the weight of Digital Rights would be at other scores, with the other pillars unchanged.
+
+**What it shows.** India's two lowest level-adjusted scores are Digital Literacy (`r n0(100 * r$Z[s, 4])`) and Digital Rights (`r n0(100 * r$Z[s, 6])`). The published penalty gives them `r pc(wp[4])` and `r pc(wp[6])` of the weight. If Digital Rights fell just below Digital Literacy, its weight would jump from `r pc(jump[2])` to `r pc(jump[1])`. With the soft minimum the weights are `r pc(ws[4])` and `r pc(ws[6])`, and they change gradually.
+
+**What it means.** Both rules name Digital Literacy as the weakest pillar. The soft minimum also shows that Digital Rights is almost as important.
+:::
+
+**What speaks for it**
+
+- **Close calls are treated as close.** In the `r pc(q$close)` of countries where the two lowest pillars are less than 3 points apart, the published penalty gives them `r pc(q$near["pfb1"])` and `r pc(q$near["pfb2"])` of the weight on average. The soft minimum gives `r pc(q$near["soft1"])` and `r pc(q$near["soft2"])`.
+- **The levels add up.** The soft minimum of the four sub-indices is exactly the soft minimum of the twelve pillars. With the published penalty, a sub-index also depends on pillars that do not belong to it.
+- **The diagnosis stays the same.** The pillar that counts most is always the one furthest below its usual score, as in the proposal.
+
+**What speaks against it**
+
+- **There is less room for a stronger penalty.** In 2024 no one-point improvement lowers the index. Over all years, `r q$room["n","soft"]` of `r format(q$room["of","soft"], big.mark = ",")` do, by about `r n2(-q$room["worst","soft"])` points at most. The rule is safe up to `r q$room["upto","soft"]` times this strength, the published penalty up to `r q$room["upto","pfb"]` times.
+- **There are no penalised pillars.** The penalty is taken when the pillars are averaged. The tables of pillars after the penalty would disappear from the report.
+- **The strength is still a choice.** It is easier to explain than before, but it does not come from the data.
+
+### The dependency map: only what a pillar relies on
+
+In the `r d("map", "dependency map")`, a pillar loses points only when it is ahead of a pillar that it relies on. The formula for the points lost is the published one. The new part is the `r d("arrow", "arrows")`. We took them from section 3.3 of the 2026 report:
+
+| Arrows | What the report says |
+|:------|:------------|
+| **Infrastructure** (DTI) → Users, Platforms, Ventures | "Strong digital infrastructure provides the foundation for user participation, platform interactions, and entrepreneurial activities." |
+| **Users** (DUC) → Platforms, Ventures | "User capabilities influence platform effectiveness and the adoption of digital technologies." |
+| **Platforms** (DMSP) → Ventures (DTE) | "Platform interactions facilitate resource exchanges and entrepreneurial opportunities." |
+
+`r fig("map", "deps", "fig12_map.png", if (html) "The dependency map for the selected country. Each arrow can be switched on and off." else "The dependency map for India, 2024. Orange: arrows that cost the index points, and the pillars that cause it.")`
+
+::: {.read}
+**How to read it.** Each box is a sub-index with its three pillars (level-adjusted scores). An orange arrow means that pillars at its end are ahead of a weak pillar at its start. The number is what this costs the index. `r if (html) "The dashed arrows are off. Click one to see what the index would be if it were true." else ""`
+
+**What it shows.** In India, Digital Literacy holds back the platforms and the ventures. This costs the index `r n1(sum(cost[7:12]))` points. Digital Openness holds back the users, at a cost of `r n1(sum(cost[4:6]))`. Digital Rights is also weak, but Digital Literacy is weaker, so it costs nothing here.
+
+**What it means.** The map does not only say what is weak. It also says what this weakness holds back.
+:::
+
+**What speaks for it**
+
+- **It follows the authors' own theory.** Only six arrows have to be justified, and each has its sentence in the report.
+- **It can be discussed.** Someone who disagrees can point to one arrow.
+
+**What speaks against it**
+
+- **The first groups are named more often.** Infrastructure holds the weakest pillar in `r pc(q$by_group["DTI","map"])` of countries, against `r pc(q$by_group["DTI","pfb"])` in the proposal. The ventures are never named, because nothing relies on them. In the proposal they are named in `r pc(q$by_group["DTE","pfb"])` of countries.
+- **The arrows matter.** The map names the same weakest pillar as the proposal in `r pc(sd_["map","same"])` of countries. Without the arrow from users to platforms, the map itself would change its answer in `r pc(1 - min(q$choice$same))` of them (Appendix E).
+- **It simplifies the theory.** The report also calls the four groups "mutually reinforcing". This would need arrows in both directions.
+
+### What the data say
+
+```{r}
+#| tbl-colwidths: [38, 14, 14, 15, 19]
+#| label: tbl-rules
+v <- function(k, d, s = 1, e = "") paste0(formatC(s * sd_[c("published", "pfb", "soft", "map"), k], format = "f", digits = d), e)
+rr <- c("pfb", "soft", "map"); g3 <- q$grow[q$grow$years == 3, ]; rownames(g3) <- g3$rule; g3 <- g3[c("published", rr), ]
+tb <- rbind(c("Average penalty (index points)", v("penalty", 1)), c("Largest penalty", v("largest", 1)), c("Rank correlation with the published index", v("rho", 3)), c("Average change in rank", v("move", 1)),
+  c("Same weakest pillar as in the proposal", v("same", 0, 100, "%")), c("Weight of the heaviest pillar, average", v("top", 0, 100, "%")), c("Same weakest pillar in 2023 and 2024", v("persist", 0, 100, "%")),
+  c("Differences in income explained (R²)", n3(q$income[c("published", rr)])), c("Later growth when the penalty is larger (t value)", paste0(n2(g3$b), " (", n1(g3$t), ")")))
+kable(tb, col.names = c("2024", "Published", "Proposed", "Soft minimum", "Dependency map"), align = "lrrrr", caption = "The rules compared. The first column uses the published pillars, the others the level-adjusted ones. The last two rows use all years; Appendix E explains them.")
+```
+
+- **The ranking cannot decide.** All rules order the countries in almost the same way.
+- **Income cannot decide either.** The plain average, without any penalty, explains differences in GDP per capita slightly better (R² = `r n3(q$income["none"])`) than any of the rules.
+- **Growth gives weak support to a penalty, but not to one of the rules.** Among countries at the same level, those with a larger penalty grew a little more slowly afterwards. This holds for every rule, and it does not show a cause.
+- **The arrows are plausible, not proven.** If they are right, a pillar far ahead of what it relies on should grow more slowly. The effect has the expected direction, and the order of the report comes `r o3$place`rd among the 24 possible orders of the four groups. But it is too small to be told from chance (t = `r n1(o3$t)`).
+
+### Our reading
+
+- **For the proposal we keep the published penalty.** It is known, it leaves more room than the soft minimum, and the data give no reason to replace it.
+- **If the penalty is revised, the soft minimum is our first choice.** It removes the jump and needs one number that is easy to explain.
+- **The dependency map is a tool for discussion.** It shows what a weakness holds back. It should enter the index only when the arrows are better supported.
+
+::: {.content-visible when-format="html"}
+**To compare the rules yourself**, press **3. Proposed**, **4. Soft minimum** or **5. Dependency map** in the control bar and look at [the diagram in section 6](#explore). Arrows that you switch on or off are used in all figures when **5. Dependency map** is selected.
+:::
+
+## 9. Limits
 
 ::: {.lead-in}
 The added step answers a different question from the published pillars. It should stand beside them, not hide them.
@@ -412,7 +526,11 @@ In the workbook, the table needs one `AVERAGEIFS` per pillar and band, and the u
 
 **The two dials.** In general form, $z_{iyj} = x_{iyj} + \lambda(\bar{x}_{iy} - u_{iyj})$ and $h_{iyj} = z_{iyj} - \ell_k(z_{iyj} - \min_m z_{iym})$ with $\ell_k(d) = d - (1 - e^{-kd})/k$. The published index has $\lambda = 0$ and $k = 1$; the proposed one has $\lambda = 1$ and $k = 1$.
 
-**DE and EE in the interactive part.** By default they are the published averages. The option that applies the step and the penalty to them is our addition: the same formula is applied to the 24 variables, with usual scores based on the other 23 variables.
+**The soft minimum.** With $a_{iyj}$ the plain weight of a pillar (one quarter for each sub-index, shared equally by its pillars with data), $\text{DEE}_{iy} = -\frac{1}{\theta} \ln \sum_j a_{iyj} e^{-\theta z_{iyj}}$ with $\theta = k \ln 2 / 0.2$. The same formula within one group gives the sub-index. The weight of pillar $j$ is $a_{iyj} e^{-\theta z_{iyj}}$ divided by the sum of these terms. When $k$ approaches 0, the result is the plain average.
+
+**The dependency map.** Let $R_j$ be the pillars that $j$ relies on, and $m_{iyj} = \min_{k \in R_j} z_{iyk}$. A pillar ahead of $m_{iyj}$ loses $\ell_k(z_{iyj} - m_{iyj})$; the others, and pillars that rely on none, lose nothing. The published penalty is the special case in which every pillar relies on all others. A pillar keeps the share $e^{-k d}$ of its plain weight, where $d$ is its distance to $m_{iyj}$, and the pillar it is compared with receives the rest. The weakest pillar is the one whose weight grows most compared with its plain weight.
+
+**DE and EE in the interactive part.** By default they are the published averages. The option that applies the step and the penalty to them is our addition: the same formula is applied to the 24 variables, with usual scores based on the other 23 variables. It is available with the published penalty only.
 
 ## B. Replication of the published workbook
 
@@ -454,7 +572,7 @@ kable(data.frame(`One choice changed` = ch3$what, `Same weakest pillar` = pc(ch3
 - **How the level is measured hardly matters.** The average, the median, the average rank and the common factor of the other pillars order countries in nearly the same way, because the pillars are so closely related.
 - **How the usual score is found matters a little.** The answers differ mostly in close calls.
 - **No country drives its own result.** When a country is left out of the table that is used for it, its weakest pillar is the same in `r pc(f$fair$own)` of cases.
-- **Three choices matter:** the yearly table, Average Equalization, and the use of GDP per capita as the level. The first two are discussed in sections 8 and 4. GDP per capita removes only part of the common movement (`r f$gdp_n` countries with data).
+- **Three choices matter:** the yearly table, Average Equalization, and the use of GDP per capita as the level. The first two are discussed in sections 9 and 4. GDP per capita removes only part of the common movement (`r f$gdp_n` countries with data).
 
 ```{r}
 #| tbl-colwidths: [40, 20, 20, 20]
@@ -481,13 +599,28 @@ The distances are positively related over seven years for every pillar with data
 
 ![Rank in the published and the proposed version, 2024. Countries that move by seven places or more are named.](figures/fig10_ranks.png){#fig-ranks width=60%}
 
-## E. Points to check in the report and workbook
+## E. The rules in detail
+
+```{r}
+#| tbl-colwidths: [46, 18, 18, 18]
+#| label: tbl-arrows
+kable(data.frame(`Arrows` = q$choice$what, `Same weakest pillar` = pc(q$choice$same), `Average penalty` = n1(q$choice$penalty), `Rank correlation` = n3(q$choice$rho), check.names = FALSE), align = "lrrr", caption = "The dependency map when one arrow is removed or added, 2024. Second column: share of countries with the same weakest pillar as with the six arrows. Last column: with the published index.")
+```
+
+- **The strength of the soft minimum.** If a pillar had to be only 10 points lower to count double, the average penalty would be `r n1(q$other$penalty[1])` points; with 40 points it would be `r n1(q$other$penalty[2])`. The rank correlation with the published index is `r n3(q$other$rho[1])` and `r n3(q$other$rho[2])`. The weakest pillar is the same in both cases.
+- **Income.** We predicted GDP per capita (in logs) from the index, its square and the year, for countries that were not used for the estimate. The figure is the average of 40 random divisions of the countries into ten groups. Matchmaking is left out here, because it contains GDP and starts in 2020.
+- **Growth.** The change of the average pillar over the next one, three or five years is compared with the size of the penalty, for countries at the same level and in the same year. @tbl-rules shows the change over three years, in points, for a penalty that is one standard deviation larger. The t value takes into account that each country appears several times; values beyond ±2 are unlikely to be chance alone, but we looked at `r nrow(q$grow)` such values. Over five years they range from `r n1(min(g5$t))` to `r n1(max(g5$t))`.
+- **The order of the groups.** For each of the 24 orders, we asked whether a pillar that is ahead of the weakest pillar it relies on grows more slowly, given its own score, the level and the year. The order of the report comes `r paste0(q$order$place, c("th", "rd", "rd"), collapse = ", ")` for one, three and five years. No order gives a t value beyond −2.
+- **Why the arrows are not estimated from the data.** We looked for the 20 strongest links between single pillars in one half of the countries. Only `r pc(q$again)` of them were among the 20 strongest in the other half; by chance it would be `r pc(20/132)`. Eight years are too few to learn such a map.
+- **Two other known penalties** use the spread of the pillars: the variance and the Mazziotta–Pareto method. At the same average penalty, `r sprintf("%.1f%%", 100 * q$spread[1])` and `r sprintf("%.1f%%", 100 * q$spread[2])` of one-point improvements would lower the index. We therefore did not follow them up.
+
+## F. Points to check in the report and workbook
 
 - **Digital Rights, DUC_P3_I1.** The workbook labels it "Percentage of Individuals using the Internet"; the report describes it as mobile phone ownership. The data differ from the internet-use series in Digital Literacy, so the workbook label may be the one to correct.
 - **Multiplied indicators.** The report says that three indicators are obtained by multiplication (DUC_P1_I1, DMSP_P2_I1, DTEC_P1_I1). In the workbook only DMSP_P2_I1 is multiplied; the other two are averages.
 - **Number of indicators.** The workbook has 64. The figure 65 appears once in Figure 5.1 and once in the text.
 
-## F. Earlier ideas that we did not keep
+## G. Earlier ideas that we did not keep
 
 - **Using the new comparison only to choose the weakest pillar.** In the previous version of this proposal, the index still averaged the original pillars. This needed two sets of scores, one for the diagnosis and one for the index. The added step gives both with one.
 - **A fitted curve for each pillar and year.** It needed 96 regressions and changed the benchmark every year.
@@ -496,7 +629,7 @@ The distances are positively related over seven years for every pillar with data
 - **Subtracting the country's simple average.** This also lowers the correlation, but it ignores that some pillars are usually low at a given level. The usual score takes this into account.
 - **Tensor decomposition.** It showed one general level with smaller specialisms beneath it. The present proposal is a simpler way to express that result.
 
-Results for all countries and years are in `outputs/dee_level_adjusted_2017_2024.csv`; the table of usual scores is in `outputs/usual_scores.csv`.
+Results for all countries and years are in `outputs/dee_level_adjusted_2017_2024.csv`; the table of usual scores is in `outputs/usual_scores.csv`; the index and the weakest pillar under each rule are in `outputs/penalty_rules_2017_2024.csv`.
 
 ```{r}
 #| results: asis

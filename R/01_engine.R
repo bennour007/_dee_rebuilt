@@ -78,3 +78,30 @@ lost <- function(z, strength = 1) {
 }
 weakest <- function(m) max.col(-ifelse(is.na(m), 99, m), "first")
 lead_of <- function(m) 100 * apply(m, 1, function(x) diff(sort(x)[1:2]))     # how clearly the weakest is the weakest
+
+# ---- Three rules for a weakness ------------------------------------------------
+# Under every rule each pillar has a weight: the points that the index gains when the pillar rises by one point.
+# The weights of a country add up to 1. The rules differ only in how they share them out.
+#   pfb   the published penalty: what a pillar loses goes to the weakest pillar
+#   soft  the soft minimum: every pillar counts, and a lower one counts more
+#   map   the dependency map: what a pillar loses goes to the weakest pillar it relies on
+groups <- unique(pillars$sub); of <- match(pillars$sub, groups)
+arrows <- list(c(1, 2), c(1, 3), c(1, 4), c(2, 3), c(2, 4), c(3, 4))     # from, to: section 3.3 of the 2026 report. An arrow a -> b: the pillars of b rely on those of a
+relies <- function(a = arrows) { m <- matrix(FALSE, 12, 12); for (e in a) m[of == e[2], of == e[1]] <- TRUE; m }   # row relies on column
+half <- .20                                                             # soft minimum: a pillar 20 points lower counts twice as much
+
+# Weights without any penalty: a quarter for each sub-index, shared by its pillars with data
+plain <- function(z) { a <- sapply(1:12, function(j) !is.na(z[, j])) / sapply(1:12, function(j) rowSums(!is.na(z[, of == of[j], drop = FALSE]))); dim(a) <- dim(z); a[!is.finite(a)] <- 0; a / rowSums(a) }
+soft_min <- function(z, a, t) { m <- apply(z, 1, min, na.rm = TRUE); e <- a * exp(-t * (z - m)); e[is.na(e)] <- 0; m - log(rowSums(e) / rowSums(a)) / t }
+combine <- function(z, strength = 1, rule = "pfb", need = relies()) {
+  a <- plain(z); k <- strength; n <- nrow(z); zi <- ifelse(is.na(z), Inf, z)
+  if (rule == "soft") { h <- z; t <- k * log(2) / half; if (k == 0) return(list(h = z, sub = sub_indices(z), dee = index(z), w = a))
+    e <- a * exp(-t * (zi - apply(zi, 1, min))); sub <- sapply(1:4, function(g) 100 * soft_min(z[, of == g, drop = FALSE], a[, of == g, drop = FALSE], t)); colnames(sub) <- groups; sub[!is.finite(sub)] <- NA
+    return(list(h = h, sub = sub, dee = 100 * soft_min(z, a, t), w = e / rowSums(e))) }
+  ref <- if (rule == "pfb") matrix(max.col(-zi, "first"), n, 12) else sapply(1:12, function(j) if (any(need[j, ])) which(need[j, ])[max.col(-zi[, need[j, ], drop = FALSE], "first")] else rep(j, n)); dim(ref) <- c(n, 12)
+  d <- pmax(z - matrix(zi[cbind(rep(1:n, 12), c(ref))], n), 0)            # how far ahead of the pillar it is compared with
+  h <- if (k == 0) z else z - (d - (1 - exp(-k * d)) / k); keep <- exp(-k * d); keep[is.na(keep)] <- 0; w <- a * keep; for (j in 1:12) { i <- cbind(1:n, ref[, j]); w[i] <- w[i] + a[, j] * (1 - keep[, j]) }
+  list(h = h, sub = sub_indices(h), dee = index(h), w = w, ref = ref, lost = z - h)
+}
+# The bottleneck: the pillar whose weight is largest compared with its plain weight. NA when no pillar holds another back.
+bottleneck <- function(q, z) { a <- plain(z); x <- ifelse(a > 0, q$w / a, 0); b <- max.col(x, "first"); b[apply(x, 1, max) < 1 + 1e-9] <- NA; b }
