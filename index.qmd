@@ -30,8 +30,9 @@ low <- M$income %in% "Low income"; three <- c(4, 6, 7); pub3 <- mean(r$w_old[low
 b7 <- 3; ft <- f$fair$table; rownames(ft) <- ft$what; gp <- f$eq$gap_p; gz <- f$eq$gap_z; gq <- f$eq$gap_quad
 q <- readRDS("outputs/rules.rds"); sd_ <- q$side; wp <- q$now$pfb$w[s, ]; ws <- q$now$soft$w[s, ]; o3 <- q$order[q$order$years == 3, ]; g5 <- q$grow[q$grow$years == 5, ]
 near_lit <- r$Z[c(s, s), ]; near_lit[, 6] <- r$Z[s, 4] + c(-1e-6, 1e-6); jump <- combine(near_lit, 1, "pfb")$w[, 6]; cost <- 100 * q$now$map$lost[s, ] * plain(r$Z[s, , drop = FALSE])[1, ]
+five <- q$five; w5 <- five$w; tr <- five$trail; pt <- five$path
 # Facts that the text relies on; the report stops here if one of them changes
-stopifnot(q$now$map$b[s] == 4, all(q$now$map$ref[s, 7:12] == 4), all(q$now$map$ref[s, 4:6] == 1), sum(cost[c(4, 6)]) < .01, order(r$Z[s, ])[1:2] == c(4, 6), all(sd_$rho > .9985), all(sd_$falls == 0), q$room["n", c("pfb", "map")] == 0, q$income["none"] == max(q$income), all(q$grow$b < 0), all(q$order$b < 0), all(q$order$t > -2), all(q$order$negative == 0), q$order$place == c(5, 3, 3), which.min(q$choice$same) == 4, q$by_group["DTE", "map"] == 0)
+stopifnot(all(w5$none[s, ] - 1/12 < 1e-9), pt[s, ] == c(6, 4, 4), which(rank(-w5$soft[s, ]) < 5) == c(1, 4, 6, 7), identical(bottleneck(list(w = w5$soft), r$Z), as.integer(pt[, 2])), max(abs(five$named[, 1] - five$named[, 2])) < 10, q$now$map$b[s] == 4, all(q$now$map$ref[s, 7:12] == 4), all(q$now$map$ref[s, 4:6] == 1), sum(cost[c(4, 6)]) < .01, order(r$Z[s, ])[1:2] == c(4, 6), all(sd_$rho > .9985), all(sd_$falls == 0), q$room["n", c("pfb", "map")] == 0, q$income["none"] == max(q$income), all(q$grow$b < 0), all(q$order$b < 0), all(q$order$t > -2), all(q$order$negative == 0), q$order$place == c(5, 3, 3), which.min(q$choice$same) == 4, q$by_group["DTE", "map"] == 0)
 both <- function(iso) clear[at(iso)] && clear0[at(iso)]
 stopifnot(r$w_old[s] == 6, r$w_new[s] == 4, which.max(r$P[s, ]) == 10, both("IND"), both("HUN"), both("CHE"), clear[at("PAN")], r$w_old[at("HUN")] == 6, r$w_new[at("HUN")] == 6, r$w_old[at("CHE")] == 8, r$w_new[at("CHE")] == 4,
   r$w_old[at("PAN")] == 11, r$w_new[at("PAN")] == 4, lv[s] > 40, lv[s] < 60, all(gz < gp), G(1, 1, "falls") == 0, z$safe["1.5"] == 0, M$country[mv] == "Seychelles", identical(M$iso[order(-r$new)][1:5], M$iso[order(-r$old)][1:5]),
@@ -460,6 +461,48 @@ In the `r d("map", "dependency map")`, a pillar loses points only when it is ahe
 - **The first groups are named more often.** Infrastructure holds the weakest pillar in `r pc(q$by_group["DTI","map"])` of countries, against `r pc(q$by_group["DTI","pfb"])` in the proposal. The ventures are never named, because nothing relies on them. In the proposal they are named in `r pc(q$by_group["DTE","pfb"])` of countries.
 - **The arrows matter.** The map names the same weakest pillar as the proposal in `r pc(sd_["map","same"])` of countries. Without the arrow from users to platforms, the map itself would change its answer in `r pc(1 - min(q$choice$same))` of them (Appendix E).
 - **It simplifies the theory.** The report also calls the four groups "mutually reinforcing". This would need arrows in both directions.
+
+### Side by side: how the index and the diagnosis change
+
+`r note("weight", "vnone", "vprop", "weakest")`
+
+The five versions differ in two choices only: which scores are averaged, and what a weak pillar does to the others.
+
+| Version | Scores that are averaged | What a weak pillar does | What the diagnosis tells |
+|:----|:-----|:-------|:--------|
+| **No penalty** | Published pillars | Nothing | No pillar is singled out |
+| **Published** | Published pillars | The lowest one pulls all others down | The lowest score |
+| **Proposed** | Level-adjusted pillars | The one furthest below usual pulls all others down | What is unusually weak |
+| **Soft minimum** | Level-adjusted pillars | Every low pillar pulls, the lowest most | What is unusually weak, and what comes close to it |
+| **Dependency map** | Level-adjusted pillars | It pulls down only those that rely on it | What holds others back, and whom |
+
+**First, the construction.** One country, from the scores to the index.
+
+`r fig("five", "five", "fig13_five.png", if (html) "The weight of each pillar in five versions, and the way from the average to the index, for the selected country." else "The weight of each pillar in five versions, and the way from the average to the index. India, 2024. Orange: the weakest pillar.")`
+
+::: {.read}
+**How to read it.** Each column is a version. The longer a bar, the more this pillar counts. The dashed line marks equal weights. Below the line: the average of the scores, what the rule takes off, and the result.
+
+**What it shows.** Without a penalty, all pillars of India count the same, and none is named. The published version puts `r pc(w5$published[s, 6])` of the weight on Digital Rights. The proposal moves this place to Digital Literacy (`r pc(w5$proposed[s, 4])`). The soft minimum spreads it over four low pillars (`r paste0(round(100 * sort(w5$soft[s, ], decreasing = TRUE)[1:4]), "%", collapse = ", ")`). The dependency map gives `r pc(w5$map[s, 4])` to Digital Literacy and leaves Digital Rights at `r pc(w5$map[s, 6])`.
+
+**What it means.** The index moves little: from `r n1(min(five$dee[s, -1]))` to `r n1(max(five$dee[s, -1]))` in the four versions with a penalty. What changes is where an improvement would count most.
+:::
+
+**Second, the diagnosis.** All countries, from one version to the next.
+
+`r fig("flow", "flow", "fig14_threads.png", if (html) "The weakest pillar of 173 countries in each version. Each thread is a country." else "The weakest pillar of 173 countries in each version, 2024. Each thread is a country. Grey: same answer. Blue: another answer. Orange: India.")`
+
+::: {.read}
+**How to read it.** Each thread is a country. It passes through the pillar that is named as the weakest. The numbers count the countries. The version without a penalty is not shown, because it names no pillar.
+
+**What it shows**
+
+- **The added step** changes the answer for `r pc(tr["first"])` of countries. The threads cross in many directions: no single pillar gains or loses most of them.
+- **The soft minimum** changes no answer. It only adds how close the next pillars are.
+- **The dependency map** changes the answer for another `r pc(tr["second"])`. Here the threads have a clear direction. In `r sum(pt[, 2] > 9)` of the `r sum(pt[, 2] != pt[, 3])` cases, the proposal had named one of the three venture pillars, on which nothing relies.
+
+**What it means.** All four versions with a penalty name the same weakest pillar in `r pc(tr["all"])` of countries. For these, the diagnosis does not depend on the rule. For the others, the versions answer different questions: what is lowest, what is unusual, and what holds others back.
+:::
 
 ### What the data say
 

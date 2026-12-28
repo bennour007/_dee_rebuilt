@@ -51,3 +51,4 @@ main figure.figure:has(.viz),main .quarto-figure figure:has(.viz),main .quarto-f
 .viz,.viz p,.viz .lab-say,.viz .lab-dial{text-align:left}.lab-wide.mid svg{min-width:580px}
 .dep-a{cursor:pointer}.dep-a:hover{stroke:#257de0;stroke-opacity:.18}.dep-a:focus-visible{outline:none;stroke:#257de0;stroke-opacity:.3}#viz-deps .lab-row{margin-top:4px}
 @media (min-width:1201px){.dock-in{gap:6px 11px;padding:8px 8px}.lab-dock .lab-dial{flex:0 1 152px;font-size:.76rem}.lab-dock select{max-width:128px}.lab-dock button{padding:4px 8px;font-size:.8rem}}.viz .anchorjs-link{display:none}
+.five-v{cursor:pointer}.five-v:hover{stroke:#257de0;stroke-width:1.5}#v-five [data-j]{cursor:pointer}.thread{cursor:pointer}.thread:hover{stroke:#0f4a93;stroke-width:5;stroke-opacity:1}.node{cursor:pointer}.node:hover{fill:#257de0;fill-opacity:.1}
