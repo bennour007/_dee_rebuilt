@@ -1,0 +1,15 @@
+/* One look for the text, the static figures and the interactive part */
+:root{--ink:#191919;--mute:#666;--line:#e4e4e4;--now:#257de0;--deep:#1c5fae;--pick:#f47230}
+body{color:var(--ink)}
+main h2{margin-top:3rem;border-bottom:1px solid var(--line);padding-bottom:.35rem}main h3{margin-top:2rem}
+.lead-in{font-size:1.12rem;line-height:1.55;margin:.2rem 0 1.1rem}.lead-in p{margin:0}
+main figure.figure,main .quarto-figure figure{border:1px solid var(--line);border-radius:8px;padding:14px 16px 10px;background:#fff;margin:1.2rem 0 .6rem}
+main figcaption{color:var(--mute);font-size:.86rem;margin-top:.5rem;text-align:left}
+.read{background:#f3f7fc;border-left:3px solid var(--now);padding:10px 16px;margin:0 0 1.4rem;font-size:.95rem}.read p{margin:.35rem 0}
+main table{font-size:.9rem}main table thead th{border-bottom:2px solid var(--deep)}main table caption,.quarto-float-caption{color:var(--mute);font-size:.86rem;text-align:left}
+a.term{color:inherit;font-weight:inherit;text-decoration:underline dotted var(--now);text-decoration-thickness:1.5px;text-underline-offset:3px;cursor:help}a.term:hover,a.term:focus-visible{color:var(--deep);background:#eaf2fc}
+.defs,.lab-aside{font-size:.8rem;line-height:1.45;color:#444}.defs{border-left:2px solid #cfe0f5;padding-left:10px}.defs p,.column-margin.defs p{margin:0 0 .75rem!important}.defs strong,.lab-aside b{color:var(--ink)}
+.def-tip{position:fixed;display:none;z-index:3000;max-width:300px;background:#fff;border:1px solid #9dbce0;border-top:3px solid var(--now);border-radius:6px;padding:8px 11px;font-size:.82rem;line-height:1.45;box-shadow:0 4px 16px rgba(0,0,0,.18);pointer-events:none}.def-tip.pin{pointer-events:auto;border-color:var(--now)}.def-tip a{display:inline-block;margin-top:5px;font-size:.78rem}.def-back{position:fixed;right:24px;bottom:24px;z-index:3000;background:var(--deep);color:#fff;border:0;border-radius:6px;padding:9px 14px;box-shadow:0 3px 12px rgba(0,0,0,.25);cursor:pointer}.def-tip b{display:block;margin-bottom:2px}
+.flash{animation:flash 1.8s}@keyframes flash{0%,60%{background:#fde3d3}100%{background:transparent}}
+#TOC{font-size:.86rem}
+main blockquote,main blockquote p{color:var(--ink)!important}main blockquote{border-left:3px solid var(--now);color:var(--ink);font-size:1.05rem}

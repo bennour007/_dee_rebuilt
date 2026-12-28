@@ -1,0 +1,506 @@
+---
+title: "Correlated pillars in the DEE Index: finding what is specifically weak in each country"
+subtitle: "A proposal for the authors of the Digital Entrepreneurship Ecosystem Index"
+date: "28 December 2026"
+format:
+  html:
+    embed-resources: true
+    toc: true
+    toc-depth: 2
+    toc-location: left
+    toc-title: "Contents"
+    theme: cosmo
+    css: style/report.css
+    fig-align: center
+    grid: {sidebar-width: 205px, body-width: 940px, margin-width: 265px}
+  docx: {toc: false, fig-align: center, output-file: report.docx}
+execute: {echo: false, warning: false, message: false}
+---
+
+```{r}
+source("R/00_structure.R"); source("R/01_engine.R"); source("R/06_definitions.R"); library(knitr)
+html <- is_html_output(); z <- readRDS("outputs/versions.rds"); g <- z$grid
+G <- function(share, strength, k) g[g$share == share & g$strength == strength, k]
+r <- readRDS("outputs/results.rds"); f <- r$f; M <- r$M; nm <- pillars$name; cc <- f$cors; ch3 <- f$choices; rownames(ch3) <- ch3$what
+sgn <- function(x) sub("-", "\u2212", x); n3 <- function(x) sprintf("%.3f", x); n2 <- function(x) sgn(sprintf("%.2f", x)); n1 <- function(x) sgn(sprintf("%.1f", x)); n0 <- function(x) sgn(sprintf("%.0f", x)); pc <- function(x) paste0(round(100 * x), "%")
+at <- function(iso) which(M$iso == iso); sc <- function(iso, p) round(100 * r$P[at(iso), p]); us <- function(iso, p) round(100 * r$U[at(iso), p])
+clear <- r$lead >= 3; clear0 <- r$lead0 >= 3; ch <- r$w_old != r$w_new; clr <- mean(ch & clear)
+s <- at("IND"); lv <- 100 * level(r$P); size <- setNames(cor(r$S, log(M$pop), use = "pairwise")[, 1], pillars$code)
+low <- M$income %in% "Low income"; three <- c(4, 6, 7); pub3 <- mean(r$w_old[low] %in% three); new3 <- mean(r$w_new[low] %in% three); mv <- which.max(abs(f$shift))
+b7 <- 3; ft <- f$fair$table; rownames(ft) <- ft$what; gp <- f$eq$gap_p; gz <- f$eq$gap_z; gq <- f$eq$gap_quad
+# Facts that the text relies on; the report stops here if one of them changes
+both <- function(iso) clear[at(iso)] && clear0[at(iso)]
+stopifnot(r$w_old[s] == 6, r$w_new[s] == 4, which.max(r$P[s, ]) == 10, both("IND"), both("HUN"), both("CHE"), clear[at("PAN")], r$w_old[at("HUN")] == 6, r$w_new[at("HUN")] == 6, r$w_old[at("CHE")] == 8, r$w_new[at("CHE")] == 4,
+  r$w_old[at("PAN")] == 11, r$w_new[at("PAN")] == 4, lv[s] > 40, lv[s] < 60, all(gz < gp), G(1, 1, "falls") == 0, z$safe["1.5"] == 0, M$country[mv] == "Seychelles", identical(M$iso[order(-r$new)][1:5], M$iso[order(-r$old)][1:5]),
+  which.max(f$now) == 5, new3 < pub3, sum(r$w_new[low] == 6) == max(table(r$w_new[low])), all(ft$gap >= min(ft$gap)), which.min(ft$gap) == 4, ft$better[4] > .85)
+# Terms: a dotted link in the text, and the definition in the right margin (web) or the list of definitions (Word)
+term <- setNames(defs$term, defs$id); say <- setNames(defs$text, defs$id)
+d <- function(id, label = tolower(term[[id]])) { stopifnot(id %in% defs$id); if (html) sprintf('[%s](#def-%s){.term data-def="%s"}', label, id, id) else sprintf("[%s](#def-%s)", label, id) }
+dot <- function(x) ifelse(grepl("[?]$", x), x, paste0(x, "."))
+note <- function(...) { i <- c(...); stopifnot(i %in% defs$id); if (!html) "" else paste0("\n\n::: {.column-margin .defs}\n", paste0("[**", dot(term[i]), "**]{data-note=\"", i, "\"} ", say[i], collapse = "\n\n"), "\n:::\n\n") }
+# A figure: interactive on the web page, an image in Word
+viz <- function(name) sprintf('\n```{=html}\n<div class="viz" data-viz="%s"></div>\n```\n', name)
+fig <- function(id, name, file, caption, word = "") if (html) paste0("\n\n::: {#fig-", id, "}\n", viz(name), "\n", caption, "\n:::\n\n") else paste0("\n\n![", caption, word, "](figures/", file, "){#fig-", id, "}\n\n")
+```
+
+
+## Summary
+
+::: {.lead-in}
+The Digital Entrepreneurship Ecosystem (DEE) Index measures how well conditions in a country support digital entrepreneurship. We do not question its ranking. But its twelve building blocks, the pillars, rise and fall together, and this makes it harder to say what is specifically weak in a country. We propose one added step. It keeps the index and makes this diagnosis more specific.
+:::
+
+`r note("pillar", "weakest", "usual")`
+
+**The issue.** In 2024 the average `r d("corr")` between the twelve `r d("pillar", "pillars")` is `r n2(cc["unpenalised","mean_r"])` before the `r d("penalty", "Penalty for Bottleneck")` and `r n2(cc["penalised","mean_r"])` after it. For the ranking this matters little: a country that is strong overall is ranked high in any case. For the diagnosis it matters more. When all pillars follow the country's general level, its `r d("weakest", "weakest pillar")` (the bottleneck) partly tells us how developed the country is, and not only what is particular to it.
+
+**The proposal.** The authors already equalize the pillars, so that all twelve have the same average *over all countries*. We suggest to equalize them also *at each level*:
+
+> **level-adjusted pillar = level of the country + distance from the usual score at that level**
+
+These scores then go through the penalty and the averages exactly as today.
+
+**Why one step serves both purposes**
+
+- **The index** needs scores that show the general level. The `r d("adjusted", "level-adjusted pillars")` do: their average correlation is `r n2(cc["adjusted","mean_r"])`, and the `r d("rankcorr", "rank correlation")` between the two indices is `r n3(f$rho)`.
+- **The diagnosis** needs what is particular to the country. This is the `r d("sdist", "distance from usual")` inside each score. The average correlation between these distances is `r n2(cc["distance","mean_r"])`.
+- **The two agree.** The lowest level-adjusted pillar is always the one furthest below its usual score.
+
+**What we found**
+
+1. **Weights are not the main lever.** Random changes in the indicator weights leave the correlation at about `r n2(f$approaches$random[2, 8])`. Weights tuned for the purpose bring it only to `r n2(cc["tuned","mean_r"])`.
+2. **Average Equalization leaves differences at each level.** Among countries at a similar level, the averages of the twelve pillars still differ by up to `r n0(max(gp))` points. With the added step, the largest difference is `r n0(max(gz))` points. The gain also holds for countries that were not used to make the table, but it is smaller there (section 4).
+3. **The ranking hardly moves.** The average country moves by `r n1(mean(abs(f$shift)))` places.
+4. **The weakest pillar changes for some countries.** For `r pc(1 - f$same)` another pillar is named. In most of these cases the first two pillars are close, and both should be named. For `r pc(clr)` of countries the change is clear.
+5. **The step is a small table of averages:** five levels for each of the twelve pillars. It needs no regression.
+
+::: {.content-visible when-format="html"}
+::: {.read}
+**How to use this page**
+
+- **All figures are interactive.** When a figure is on the screen, a control bar appears at the bottom of the window. It sets the version of the index, the country and the year for all figures at once. Controls that do not affect the figure under the pointer turn pale.
+- **Hold** keeps one figure as it is, while the others go on moving. A held figure has an orange frame and shows the setting it is held at. **Release** lets it move again.
+- **The text describes India in 2024.** When a figure shows something else, the button **As in the text** appears. It brings the figure back to that setting and holds it there.
+- **Dotted words** have a definition: point at them, or click to keep it open. All definitions are in the [full list](#definitions).
+:::
+:::
+
+::: {.content-visible when-format="docx"}
+Blue terms link to the list of definitions at the end. In the HTML version of this report all figures are interactive: country, year and version can be changed, and the effect is seen at once.
+:::
+
+## 1. How the index works today
+
+::: {.lead-in}
+A pillar loses points when it is far ahead of the country's weakest pillar. This rule, the Penalty for Bottleneck, turns twelve pillar scores into one index.
+:::
+
+`r note("equal", "penalty", "lost", "dee")`
+
+The index starts from 90 sub-indicators, which are combined into 64 indicators, 24 variables and 12 pillars. The pillars are then adjusted so that they all have the same average over all countries and years. This is `r d("equal", "Average Equalization")`. The rest is easiest to follow with one country.
+
+`r fig("penalty", "penalty", "fig1_penalty.png", if (html) "What each pillar of the selected country loses. Orange: the weakest pillar." else "The penalty for India, 2024. Orange: the weakest pillar.")`
+
+::: {.read}
+**How to read it.** Each bar is a pillar. The pale end is what the penalty takes off. The curve on the right gives the rule: the further a pillar is ahead of the weakest one, the more it loses.
+
+**What it shows.** India's lowest pillar is Digital Rights (`r sc("IND", 6)`). Digital Absorption, its highest pillar (`r sc("IND", 10)`), is far ahead and loses `r n1(100 * (r$P[s, 10] - r$H[s, 10]))` points. Digital Literacy (`r sc("IND", 4)`) is close and loses only `r n1(100 * (r$P[s, 4] - r$H[s, 4]))`. Without the penalty the index would be `r n1(index(r$P)[s])`. With it, the published index is `r n1(r$old[s])`.
+
+**What it means.** Strengths cannot fully work while one part of the ecosystem lags. We keep this idea, and the formula, throughout.
+:::
+
+**We reproduced the published index.** We repeated every step from the 90 sub-indicators, for 173 countries and 2017–2024. The pillars before and after the penalty and the DEE Index all match the published values (largest difference in the index: `r sprintf("%.4f", f$replication$largest_gap[5])` points; details in Appendix B). Every comparison below therefore starts from the original calculation.
+
+## 2. Why the pillars move together
+
+::: {.lead-in}
+Mostly because development is broad, partly because of the penalty itself, and only slightly because some indicators resemble each other.
+:::
+
+`r note("corr", "avgcorr", "factor", "sdist")`
+
+`r fig("corr", "corr", "fig2_correlation.png", if (html) "Correlation between pillars. Each cell compares two pillars." else "Correlation between pillars, 2024. Each cell compares two pillars.")`
+
+::: {.read}
+**How to read it.** Blue: the two pillars rise together. Pale: little or no relation. Orange: one tends to be high where the other is low.
+
+**What it shows.** Before and after the penalty, all cells are blue. In the distances from usual, explained in section 4, most cells are pale.
+
+**What it means.** In the published index, knowing one pillar of a country already tells much about the other eleven.
+:::
+
+**Development is broad.** Countries with good infrastructure also tend to have skilled users, active platforms and investors. One `r d("factor")` accounts for `r pc(cc["unpenalised","pc1"])` of the differences between countries in the pillars before the penalty. This part is real and should not be removed from the index.
+
+**The authors report the same correlation and read it as a strength.** The 2026 report gives an average of 0.836 (we find `r n3(f$eq$complete_r)` for the `r f$eq$complete_n` countries with complete data). It takes this as a sign of internal coherence, and adds that it is no evidence that the pillars are redundant. We agree. Our concern is narrower: what the correlation does to the choice of the weakest pillar.
+
+**The penalty adds to it.** It pulls all twelve pillars of a country towards the same number, its weakest pillar. This is why the average correlation rises from `r n2(cc["unpenalised","mean_r"])` to `r n2(cc["penalised","mean_r"])`. Correlations are therefore better judged before the penalty.
+
+**Similar indicators add little.** The AI-firm indicators in Digital Absorption and Digital Scaleup Support are almost the same series (correlation `r n3(f$ai)`). Leaving the first one out lowers the average correlation only from `r n3(cc["unpenalised","mean_r"])` to `r n3(cc["no_ai","mean_r"])`.
+
+## 3. What weights can and cannot do
+
+::: {.lead-in}
+Changing the weights moves the correlation a little. Changing what a pillar is compared with moves it a lot.
+:::
+
+`r note("random", "tuned", "usual")`
+
+`r fig("weights", "ways", "fig3_approaches.png", paste0("Average correlation between pillars under each approach", if (html) "." else ", 2024."))`
+
+::: {.read}
+**How to read it.** The further left a dot, the less the pillars repeat each other. Grey: as published. Orange: other weights. Blue: another point of comparison.
+
+**What it shows.** All orange dots stay on the right. The blue dots move left: part of the way when countries are compared at the same GDP per capita, and to about zero when they are compared at the same level.
+
+**What it means.** Weights are not the right tool for this problem.
+:::
+
+We let every indicator weight vary between half and double its present value, in 1,000 random trials. The `r d("tuned", "tuned weights")` were then chosen to make the correlation as low as possible. Their gain is genuine, since it also appears in countries that were not used for the tuning. But such weights reward an indicator for being *unlike* the others, which is not a reason to consider it important. We therefore see no reason to replace the equal weights.
+
+## 4. The proposal: equalize the pillars at each level
+
+::: {.lead-in}
+Average Equalization asks: is this pillar hard *for everyone*? The added step asks: is it hard *for countries at this level*?
+:::
+
+`r note("level", "usual", "sdist", "adjusted")`
+
+### What a usual score is
+
+`r fig("how", "how", "fig4_usual.png", if (html) "The usual score of a pillar at each level. Dots: countries in the selected year. Squares: averages of all countries and years, by band of 20 points." else "The usual score of Digital Literacy at each level. Dots: countries in 2024. Squares: averages of all countries and years, by band of 20 points.")`
+
+::: {.read}
+**How to read it.** From left to right, the level of the countries rises. Each black square is the average of all countries in one band of 20 points. Between two squares, the usual score is read on the straight line. The orange line is the distance from usual.
+
+**What it shows.** In 2024 India scores `r sc("IND", 4)` on Digital Literacy, where `r us("IND", 4)` is usual. On Digital Rights, its lowest pillar, it scores `r sc("IND", 6)`, where `r us("IND", 6)` is usual.
+
+**What it means.** Digital Literacy is not India's lowest score, but it is its most unusual one.
+:::
+
+### The step, in three lines
+
+1. **Look up the `r d("usual")`.** Take the country's average on its other eleven pillars, and read the score that is usual at this level from @tbl-usual.
+2. **Take the `r d("sdist")`.** India on Digital Literacy: `r n1(100 * r$P[s, 4])` − `r n1(100 * r$U[s, 4])` = `r n1(100 * r$S[s, 4])`.
+3. **Add the country's level.** `r n1(lv[s])` − `r n1(-100 * r$S[s, 4])` = `r n1(100 * r$Z[s, 4])` (calculated before rounding). This is the `r d("adjusted")`. It replaces the pillar just before the penalty.
+
+```{r}
+#| tbl-colwidths: [35, 13, 13, 13, 13, 13]
+#| label: tbl-usual
+t7 <- round(100 * t(f$tab$y)); colnames(t7) <- paste0(head(100 * bands, -1), "–", tail(100 * bands, -1))
+kable(data.frame(`Level of the country` = nm, t7, check.names = FALSE), align = "lrrrrr", caption = "The usual scores: average of each pillar, by level of the country, 2017–2024. This table is the whole step.")
+```
+
+### Does it do what it promises?
+
+`r fig("equal", "equal", "fig5_equal.png", "Average score of the twelve pillars, for all countries and for countries at a similar level, 2017–2024. Black line: all pillars equally difficult.")`
+
+::: {.read}
+**How to read it.** Each dot is the average score of a pillar over a group of countries. If all pillars were equally difficult for this group, all dots would stand on the black line.
+
+**What it shows.** Over all countries, the averages are the same (`r n0(f$eq$target)`): Average Equalization works as intended. Among countries at level 40 to 60, where India stands, they still differ by up to `r n1(gp[b7])` points. With the added step the difference is `r n1(gz[b7])`.
+
+**What it means.** After Average Equalization, a pillar can still be low simply because it is usually low at that level. In these data, the added step removes most of this. Over the five bands, the difference falls from `r n0(min(gp))`–`r n0(max(gp))` points to `r n0(min(gz))`–`r n0(max(gz))`.
+:::
+
+**A stricter test.** Part of this result is automatic, because the table is made from the same countries that the figure shows. We therefore made the table from one half of the countries and applied it to the other half, 200 times. The pillars were closer to equal in `r pc(ft$better[4])` of the trials. The typical difference fell only from `r n1(ft$gap[1])` to `r n1(ft$gap[4])` points, since averages over half of the countries also differ by chance. The gain is real, but smaller than the figure suggests. It was the best result among the band widths we tried, which is why we use bands of 20 points (Appendix D).
+
+### Is this not Average Equalization already?
+
+It is the same idea, taken one step further.
+
+| | Average Equalization | The added step |
+|:------|:--------|:--------|
+| **Question** | Is this pillar hard for everyone? | Is it hard for countries at this level? |
+| **Correction** | One exponent per pillar | One average per pillar and level |
+| **Based on** | All countries and years together | All countries and years together |
+| **Order of countries within a pillar** | Unchanged | Can change: this is the purpose |
+| **Correlation between pillars** | `r n2(f$eq$before)` before, `r n2(f$eq$after)` after | `r n2(f$eq$after)` before, `r n2(cc["adjusted","mean_r"])` after; `r n2(cc["distance","mean_r"])` for the distances |
+
+**Is the first one still needed?** Yes. The added step takes care of how hard a pillar is, but not of how its scores are spread out. Before Average Equalization, some pillars have low scores in most countries and others have high ones, so that ten points do not mean the same thing. Without it, the weakest pillar would differ from ours in `r pc(1 - ch3["Without Average Equalization","same"])` of countries. We therefore keep both, in this order.
+
+### Is this a regression?
+
+No, but it is close to one. A fitted curve in place of the table would make the usual score a predicted value, and the distance a residual. We tested this (Appendix D). In the stricter test above, a curve does as well as the table. We prefer the table because it is easier to check: every number in it is an average. In both cases the same caution applies. The usual score says what is common. It does not explain why, it does not forecast, and it is not a target.
+
+### Do the authors not do this already?
+
+In part. We looked for it in the 2026 global report, the concept paper, the report on the Danube region and the workbook.
+
+- **The whole index against income: yes.** The Danube report fits a curve of the DEE Index on GDP per capita (its Figures 3 and 13). Countries above the curve "perform better in digital entrepreneurship ecosystem than the average country at their income level". This is the same reasoning, applied to the index and not to the pillars.
+- **Pillars against a group of countries: yes, for Austria.** Its Figures 16 and 17 compare the twelve pillars of Austria with the averages of the European Union, of high-income countries and of the Danube region.
+- **The choice of the weakest pillar: no.** In these documents and in the workbook, the penalty starts from the lowest pillar, whatever the level of the country.
+
+What we add is therefore small: the comparison is made for every pillar and every country, and it is placed before the penalty.
+
+**There is also a question of principle.** The concept paper considers the system "optimal if all the average adjusted pillar scores are the same" for a country. We keep this rule, but its meaning changes. Today, equal pillars mean equal scores. With the added step, they mean scores that are equally far from what is usual. A weakness that is shared by all countries at a level no longer counts as a bottleneck. This is right if the question is what sets a country apart. It is not right if the question is what is missing in absolute terms. We therefore suggest publishing the present pillars beside the adjusted ones.
+
+## 5. One score, two uses
+
+::: {.lead-in}
+A level-adjusted pillar has two parts. The level feeds the index. The distance feeds the diagnosis.
+:::
+
+`r note("adjusted", "vprop", "avgpen")`
+
+`r fig("cloud", "cube", "fig6_level_distance.png", if (html) "Three pillars of 173 countries. The slider takes the level of the country out." else "Two pillars of 173 countries, 2024. From left to right, the level of the country is taken out.")`
+
+::: {.read}
+**How to read it.** Each dot is a country, coloured by income group. `r if (html) "At 0% the scores contain both parts. At 100% only the distance from usual is left." else "On the left the scores contain both parts. On the right only the distance from usual is left."`
+
+**What it shows.** With the level, the dots form a line from poor to rich countries. Without it, the income groups are mixed.
+
+**What it means.** The correlation comes from the level. It does not need to be removed from the index. It only needs to be kept out of the diagnosis.
+:::
+
+```{r}
+#| tbl-colwidths: [40, 15, 15, 15, 15]
+#| label: tbl-versions
+w <- list(c(0, 0), c(0, 1), c(1, 1), c(1, 4)); v <- function(k, d, s = 1, e = "") sapply(w, function(q) { x <- G(q[1], q[2], k); if (is.na(x)) "–" else paste0(formatC(s * x, format = "f", digits = d), e) })
+tb <- rbind(c("Average correlation, pillars before the penalty", v("r_before", 2)), c("Average correlation, pillars after the penalty", v("r_after", 2)), c("Average correlation, sub-indices", v("r_sub", 2)),
+  c("Rank correlation with the published index", v("rho", 3)), c("Average change in rank", v("move", 1)), c("Largest change in rank", v("max_move", 0)),
+  c("Spread of the DEE Index (standard deviation)", v("sd", 1)), c("Average penalty (index points)", v("penalty", 1)),
+  c("Rank correlation between penalty and level of the country", v("penalty_level", 2)), c("Share of one-point improvements that lower the index", v("falls", 1, 100, "%")))
+kable(tb, col.names = c("2024", "No penalty", "Published", "Proposed", "Proposed, penalty × 4"), align = "lrrrr", caption = "Four versions of the index, 2024.")
+```
+
+**What the table tells us**
+
+- **The proposed version is a modest change to the index.** The `r d("avgpen", "average penalty")` is about 2 points in both versions, and the spread between countries is almost the same.
+- **The correlation between the pillars stays high, as it should.** The step is not meant to lower it. It separates its source, the level, from the diagnosis.
+- **A better pillar does not lower the index at the present penalty.** We raised each pillar of each country by one point, with the table unchanged, and the index never fell. The same holds up to a penalty 1.5 times stronger. With one four times stronger, `r sprintf("%.1f%%", 100 * G(1,4,"falls"))` of improvements would lower it: a better pillar raises what is usual for the others, and so makes the weakest one look worse. The penalty should therefore not be made much stronger at the same time.
+- **`r d("de", "DE")` and `r d("ee", "EE")` do not change.** They are averages of the 24 variables and are not built from pillars.
+
+::: {.content-visible when-format="docx"}
+{{< pagebreak >}}
+:::
+
+## 6. See how the index is built {#explore}
+
+::: {.content-visible when-format="docx"}
+::: {.lead-in}
+One country, followed through the four steps, in the published and in the proposed version.
+:::
+
+![The index of India step by step, 2024. Orange: the weakest pillar.](figures/fig7_build.png){#fig-build}
+
+::: {.read}
+**How to read it.** A: the pillars after Average Equalization, with the usual score as a black mark. B: the scores that enter the penalty; in the proposed version they are level-adjusted. C: the points lost, which grow with the distance to the weakest pillar. D: B minus C.
+
+**What it shows.** The weakest pillar moves from Digital Rights to Digital Literacy, and the points lost change with it.
+
+**What it means.** The index is almost the same (`r n1(r$old[s])` and `r n1(r$new[s])`), but it points to another pillar as the specific weakness of India.
+:::
+:::
+
+::: {.content-visible when-format="html"}
+::: {.lead-in}
+Every version in this report comes from the same formula. The control bar has a button for each named version and two dials for everything in between.
+:::
+
+| | The question | At one end | At the other end |
+|:---|:-------|:----------|:------------|
+| **Dial 1** | Is the added step applied? | **0%:** no. The pillars are used as published. | **100%:** yes. The pillars are level-adjusted. |
+| **Dial 2** | How much does a weakness cost? | **0:** nothing. | **1:** the published penalty. Above 1, the cost is higher. |
+
+**Three things to try**
+
+1. **See the step at work.** Press **2. Published**, then **3. Proposed**. In column B of the diagram, the orange line moves from Digital Rights to Digital Literacy.
+2. **Hold one figure and move the others.** Press **3. Proposed**, then **Hold** on *Who moves in the ranking*. Now press **1. No penalty**. The ranking stays at the proposed version, while the diagram and the numbers change. Press **Release** when you are done.
+3. **See why the penalty should stay as it is.** Choose Kenya and press **What if?** Red numbers in column E mark pillars whose improvement would lower the index.
+
+::: {.column-page-right}
+```{=html}
+<div class="lab"><div class="lab-now" id="dee-now" aria-live="polite"></div></div>
+<div class="viz" data-viz="build"></div>
+<div class="viz-pair"><div class="viz" data-viz="map"></div><div class="viz" data-viz="numbers"></div></div>
+<div class="viz" data-viz="cors"></div>
+<div class="viz" data-viz="rank"></div>
+<div class="viz" data-viz="spread"></div>
+<details><summary>All countries in a table</summary><div class="viz" data-viz="table"></div></details>
+```
+:::
+:::
+
+## 7. What changes for countries
+
+::: {.lead-in}
+Ranks hardly move. The weakest pillar changes for `r pc(1 - f$same)` of countries, and clearly so for `r pc(clr)`.
+:::
+
+### The index: very little
+
+`r note("rankchange", "weakest")`
+
+The top five are unchanged and in the same order. The average country moves by `r n1(mean(abs(f$shift)))` places, and `r pc(mean(abs(f$shift) <= 3))` move by three places or fewer. The largest move is Seychelles, from `r rank(-r$old)[mv]` to `r rank(-r$new)[mv]`.
+
+### The weakest pillar: where the answer changes
+
+For `r pc(1 - f$same)` of countries the proposed version names another pillar. This number needs care. In most of these cases the first two pillars are less than 3 points apart, so both should be named. For `r pc(clr)` of countries (`r sum(ch & clear)` of `r length(ch)`) the new answer is clear. Close calls are just as common in the published index: the lowest pillar is at least 3 points clear in `r pc(mean(clear0))` of countries there, and in `r pc(mean(clear))` here.
+
+`r fig("countries", "two", "fig8_countries.png", if (html) "Pillar scores and usual scores in two countries." else "Pillar scores and usual scores in four countries, 2024.")`
+
+::: {.read}
+**How to read it.** Blue dot: the country's score. Black mark: the usual score at its level. The longer the line between them, the more unusual the score. `r if (html) "To see the other countries named below, choose them in the control bar or in the list above the figure." else ""`
+
+**What it shows**
+
+- **India.** Digital Rights is lowest (`r sc("IND", 6)`, usual `r us("IND", 6)`), but Digital Literacy is further below its usual score (`r sc("IND", 4)`, usual `r us("IND", 4)`).
+- **Hungary.** Digital Rights is the weakest pillar on both readings (`r sc("HUN", 6)`, usual `r us("HUN", 6)`).
+- **Switzerland.** All scores are high. Matchmaking is lowest (`r sc("CHE", 8)`, usual `r us("CHE", 8)`), but Digital Literacy is further below what is usual at this level (`r sc("CHE", 4)`, usual `r us("CHE", 4)`).
+- **Panama.** Digital Startup Support is lowest (`r sc("PAN", 11)`, usual `r us("PAN", 11)`), but Digital Literacy is the more telling gap (`r sc("PAN", 4)`, usual `r us("PAN", 4)`).
+
+**What it means.** Where the two readings agree, as in Hungary, the diagnosis is stronger. Where they differ, each says something true, and the next table shows how to use both.
+:::
+
+| Lowest score and furthest below usual are… | Meaning | Policy reading |
+|:--|:--|:--|
+| **the same pillar** (`r pc(f$same)` of countries) | Weak in absolute terms and for its level | First priority |
+| **different pillars** (`r pc(1 - f$same)`) | The lowest score is partly a feature of the country's level; the other gap is its own | Broad development for the first, targeted action for the second |
+
+### The pattern by income group
+
+`r note("income")`
+
+`r fig("income", "income", "fig9_income.png", paste0("Share of countries in each income group for which a pillar is the weakest", if (html) "." else ", 2024."))`
+
+::: {.read}
+**How to read it.** Each column adds up to 100% within one panel. Darker cells: more countries of this income group have their weakest pillar here.
+
+**What it shows.** In the published index, `r pc(pub3)` of the `r sum(low)` low-income countries have their weakest pillar in Digital Literacy, Digital Rights or Networking. With the added step the share is `r pc(new3)`. Digital Literacy falls from `r pc(mean(r$w_old[low] == 4))` to `r pc(mean(r$w_new[low] == 4))`, because low literacy is usual at that level.
+
+**What it means.** For low-income countries, the published index mostly names three pillars. With the added step the answers are more varied (`r length(unique(r$w_new[low]))` pillars instead of `r length(unique(r$w_old[low]))`), and Digital Rights is the most frequent.
+:::
+
+### What remains after the step: country size
+
+The distances from usual in Matchmaking and Digital Scaleup Support are higher in more populous countries (correlation with log population `r n2(size["matchmaking"])` and `r n2(size["scaleup"])`), and those in Digital Rights are lower (`r n2(size["rights"])`). For the first two, a likely reason is that they include total numbers, such as developers, technology companies and GDP, beside per-capita figures. A large country then scores higher than a small one with the same conditions per person. It is worth deciding whether market size is meant to count this much.
+
+## 8. Limits
+
+::: {.lead-in}
+The added step answers a different question from the published pillars. It should stand beside them, not hide them.
+:::
+
+- **Being "as expected" is not being good.** A low-income country can match its usual score and still need large investment. A weakness shared by all countries at a level is invisible after the added step; only the published pillars show it.
+- **The near-zero average is partly built in**, because the distances leave the level out. Individual pairs still range from `r n2(cc["distance","low"])` to `r n2(cc["distance","high"])`. It is therefore not evidence for the step. The evidence is the stricter test in section 4.
+- **Pillars are equal at each level over all years, not in every single year.** The same is true of Average Equalization. In 2024, Digital Privacy is on average `r n0(f$now[5])` points above its usual score, because its scores have risen since 2017. It is therefore rarely named as the weakest. A new table every year would avoid this, but scores would then no longer be comparable over time. This choice matters: with yearly tables the weakest pillar is the same in only `r pc(ch3["A new table every year","same"])` of countries.
+- **Some adjusted scores fall outside 0–100.** In 2024 this concerns `r pc(f$outside["cells"])` of them (from `r n0(f$outside["low"])` to `r n0(f$outside["high"])`). We leave them as they are. If they were cut at 0 and 100, `r sprintf("%.1f%%", 100 * z$cap)` of improvements would lower the index.
+- **Close calls should not be over-read.** We changed the weights at random 500 times. Where the weakest pillar was at least 3 points clear of the next one (`r pc(mean(clear))` of countries), it stayed the weakest in `r pc(mean(f$keep_new[clear]))` of trials, and otherwise in `r pc(mean(f$keep_new[!clear]))`. For close calls we suggest naming two pillars.
+- **The new diagnosis is slightly less stable over time.** The weakest pillar was the same in 2023 and 2024 for `r pc(f$persist_new)` of countries, against `r pc(f$persist_old)` for the published index.
+
+## Definitions {#definitions}
+
+```{r}
+#| results: asis
+for (gr in unique(defs$group)) { x <- defs[defs$group == gr & (html | !defs$id %in% only_html), ]; if (!html) { x$text <- sub(" [(]Dial[^)]*[)]", "", x$text); gr <- sub(" and the two dials", "", gr) }; cat("\n\n### ", gr, "{.unlisted}\n\n"); cat(sprintf("[**%s**]{#def-%s} %s", dot(x$term), x$id, x$text), sep = "\n\n") }
+if (html) cat('\n\n```{=html}\n<script type="application/json" id="dee-defs">', as.character(jsonlite::toJSON(setNames(Map(function(a, b) c(a, b), defs$term, defs$text), defs$id))), "</script>\n<script>", paste(readLines("style/terms.js"), collapse = "\n"), "</script>\n```\n", sep = "\n")
+```
+
+# Appendix
+
+## A. Calculation
+
+For country $i$, year $y$ and pillar $j$, let $x_{iyj}$ be the pillar after Average Equalization, on the 0–1 scale.
+
+1. **Level without the pillar:** $L_{iyj}$ is the mean of the country's other available pillars in that year. Pillar $j$ is left out so that it does not judge itself.
+2. **Table of usual scores:** all countries and years are sorted by $L_{iyj}$ into five bands (0–20, 20–40, 40–60, 60–80, 80–100). In each band, take the average of $L$ and the average of $x_j$.
+3. **Usual score:** $u_{iyj}$ is read from this table at $L_{iyj}$, on the straight line between two neighbouring band averages. Below the first and above the last average, the nearest line is extended.
+4. **Level-adjusted pillar:** $z_{iyj} = \bar{x}_{iy} + (x_{iyj} - u_{iyj})$, where $\bar{x}_{iy}$ is the mean of all available pillars of the country. Since $\bar{x}_{iy}$ is the same for all pillars of a country, the lowest $z$ always belongs to the lowest $x - u$.
+5. **Penalty and index:** as in the published method. $h_{iyj} = m + 1 - e^{-(z_{iyj} - m)}$ with $m = \min_k z_{iyk}$, then the mean within each sub-index, then the mean of the four sub-indices.
+
+In the workbook, the table needs one `AVERAGEIFS` per pillar and band, and the usual score one look-up. The penalty formula is not touched.
+
+**The two dials.** In general form, $z_{iyj} = x_{iyj} + \lambda(\bar{x}_{iy} - u_{iyj})$ and $h_{iyj} = z_{iyj} - \ell_k(z_{iyj} - \min_m z_{iym})$ with $\ell_k(d) = d - (1 - e^{-kd})/k$. The published index has $\lambda = 0$ and $k = 1$; the proposed one has $\lambda = 1$ and $k = 1$.
+
+**DE and EE in the interactive part.** By default they are the published averages. The option that applies the step and the penalty to them is our addition: the same formula is applied to the 24 variables, with usual scores based on the other 23 variables.
+
+## B. Replication of the published workbook
+
+```{r}
+#| tbl-colwidths: [34, 16, 25, 25]
+#| label: tbl-rep
+a <- f$replication
+kable(data.frame(Step = c("64 indicators", "24 variables", "12 pillars, before the penalty", "12 pillars, after the penalty", "DEE Index"),
+  Values = format(a$cells, big.mark = ","), `Largest difference` = formatC(a$largest_gap, format = "e", digits = 1),
+  `Blanks that differ` = a$blanks_differ, check.names = FALSE), align = "lrrr",
+  caption = "Workbook DEE_2017_2024_V4_11_07_2026.xlsm, 2017–2024. Indicators, variables and pillars on a 0–1 scale, the index on 0–100.")
+```
+
+The remaining differences come from six pillars whose equalized values were pasted into the workbook from a separate calculation with a slightly different target mean.
+
+## C. Correlations in full
+
+```{r}
+#| tbl-colwidths: [38, 12, 14, 11, 11, 14]
+#| label: tbl-cor
+lab <- c(penalised = "Published, after the penalty", unpenalised = "Published, before the penalty", tuned = "Tuned weights", no_ai = "AI firms left out of Digital Absorption",
+  gdp = "Distance from usual at the same GDP per capita", distance = "Distance from usual at the same level", adjusted = "Level-adjusted pillars, before the penalty", adjusted_penalised = "Level-adjusted pillars, after the penalty")
+kable(data.frame(Version = lab[cc$what], Average = n2(cc$mean_r), `Average size` = n2(cc$mean_abs_r), Lowest = n2(cc$low), Highest = n2(cc$high),
+  `Common factor` = pc(cc$pc1), check.names = FALSE), row.names = FALSE, align = "lrrrrr",
+  caption = "Correlations between the twelve pillars, 2024. Average size ignores the sign. Common factor: share of variation explained by the first principal component.")
+```
+
+**Tuned weights.** They were found by minimising the average correlation in 2024, with each weight kept between half and double its present value; `r f$n_up` of the 64 indicators ended near the upper limit and `r f$n_down` near the lower one. Indicators near the upper limit have an average correlation of `r n2(f$link_up)` with the country's level, against `r n2(f$link_down)` for those near the lower limit. When weights were tuned on half of the countries and applied to the other half, in six trials, the correlation was `r n2(min(f$held$tuned))` to `r n2(max(f$held$tuned))`, against `r n2(min(f$held$equal))` to `r n2(max(f$held$equal))` with equal weights. The equalization exponents were held at their published values in these tests.
+
+## D. Does the diagnosis depend on our choices?
+
+```{r}
+#| tbl-colwidths: [40, 15, 15, 15, 15]
+#| label: tbl-choices
+kable(data.frame(`One choice changed` = ch3$what, `Same weakest pillar` = pc(ch3$same), `Same, clear cases` = pc(ch3$clear), `Among our lowest two` = pc(ch3$two), `Rank correlation, index` = n3(ch3$rho), check.names = FALSE), row.names = FALSE, align = "lrrrr",
+  caption = "Weakest pillar in 2024 when one choice is changed, compared with the proposed version. Clear cases: countries where our weakest pillar leads by 3 points or more. Rank correlation: with the published index.")
+```
+
+- **How the level is measured hardly matters.** The average, the median, the average rank and the common factor of the other pillars order countries in nearly the same way, because the pillars are so closely related.
+- **How the usual score is found matters a little.** The answers differ mostly in close calls.
+- **No country drives its own result.** When a country is left out of the table that is used for it, its weakest pillar is the same in `r pc(f$fair$own)` of cases.
+- **Three choices matter:** the yearly table, Average Equalization, and the use of GDP per capita as the level. The first two are discussed in sections 8 and 4. GDP per capita removes only part of the common movement (`r f$gdp_n` countries with data).
+
+```{r}
+#| tbl-colwidths: [40, 20, 20, 20]
+#| label: tbl-fair
+kable(data.frame(`Usual score taken from` = ft$what, `Typical error for one score` = n2(ft$error), `Typical difference between pillars at a level` = n2(ft$gap), `Better than no step` = c("–", pc(ft$better[-1])), check.names = FALSE), align = "lrrr",
+  caption = "The stricter test: table or curve made from one half of the countries, applied to the other half. Average of 200 trials, in points. Last column: share of trials with a smaller difference between pillars.")
+```
+
+**Why bands of 20 points.** Narrow bands follow the data more closely, but part of what they follow is chance. On countries that were not used for the table, wide bands do slightly better. The pattern itself is not chance: tables made from two separate halves of the countries agree (correlation `r n2(f$fair$agree)`), and `r pc(f$fair$firm)` of the 60 cells differ clearly from the level of their band, where about 5% would by chance. The typical error for a single score hardly changes, because countries at the same level differ much from each other. This is what the diagnosis uses.
+
+```{r}
+#| tbl-colwidths: [30, 20, 15, 15, 20]
+#| label: tbl-checks
+st <- append(n2(f$stab17), "–", after = 7)
+kable(data.frame(Pillar = nm, `Typical distance from usual (points)` = n1(f$spread), `2017 with 2024` = st, `2020 with 2024` = n2(f$stab20), `With log population` = n2(size), check.names = FALSE), row.names = FALSE, align = "lrrrr",
+  caption = "Distances from usual, 2024. The last three columns are correlations. Matchmaking cannot be compared with 2017, because its agent variable starts in 2020.")
+```
+
+The distances are positively related over seven years for every pillar with data, so they describe lasting features more than yearly fluctuations. A lasting measurement error would look the same, however. Pillars with a wide spread, such as Digital Openness and Digital Rights, are named more often as the weakest. We kept plain points because they are easier to read.
+
+**The weight trials.** On average the weakest pillar was unchanged in `r pc(mean(f$keep_old))` of trials in the published version and `r pc(mean(f$keep_new))` in the proposed one. With a lead of 3 points or more, the published figure is `r pc(mean(f$keep_old[clear0]))` (`r pc(mean(clear0))` of countries). The 3-point threshold is a rule of thumb that we chose after seeing the results.
+
+**Missing pillars.** `r sum(rowSums(is.na(r$P)) > 0)` countries lack one to three pillars in 2024. Their level is the mean of the pillars they have, and their weakest pillar can only be found among those.
+
+![Rank in the published and the proposed version, 2024. Countries that move by seven places or more are named.](figures/fig10_ranks.png){#fig-ranks width=60%}
+
+## E. Points to check in the report and workbook
+
+- **Digital Rights, DUC_P3_I1.** The workbook labels it "Percentage of Individuals using the Internet"; the report describes it as mobile phone ownership. The data differ from the internet-use series in Digital Literacy, so the workbook label may be the one to correct.
+- **Multiplied indicators.** The report says that three indicators are obtained by multiplication (DUC_P1_I1, DMSP_P2_I1, DTEC_P1_I1). In the workbook only DMSP_P2_I1 is multiplied; the other two are averages.
+- **Number of indicators.** The workbook has 64. The figure 65 appears once in Figure 5.1 and once in the text.
+
+## F. Earlier ideas that we did not keep
+
+- **Using the new comparison only to choose the weakest pillar.** In the previous version of this proposal, the index still averaged the original pillars. This needed two sets of scores, one for the diagnosis and one for the index. The added step gives both with one.
+- **A fitted curve for each pillar and year.** It needed 96 regressions and changed the benchmark every year.
+- **Making the pillars fully uncorrelated by statistical transformation.** In our earlier work, scores lost their meaning: Chad moved from 125th to 2nd on Digital Startup Support.
+- **Weights that reduce overlap within variables.** The correlation between pillars hardly changed (0.835 to 0.833).
+- **Subtracting the country's simple average.** This also lowers the correlation, but it ignores that some pillars are usually low at a given level. The usual score takes this into account.
+- **Tensor decomposition.** It showed one general level with smaller specialisms beneath it. The present proposal is a simpler way to express that result.
+
+Results for all countries and years are in `outputs/dee_level_adjusted_2017_2024.csv`; the table of usual scores is in `outputs/usual_scores.csv`.
+
+```{r}
+#| results: asis
+if (html) { rd <- function(x) paste(readLines(file.path("explorer", x), warn = FALSE), collapse = "\n")
+cat("\n```{=html}\n<style>", rd("style.css"), "</style>\n<script type=\"application/json\" id=\"dee-data\">", rd("data.json"),
+    "</script>\n<script>addEventListener('DOMContentLoaded', () => {", rd("model.js"), "\n", rd("views.js"), "});</script>\n```\n", sep = "\n") }
+```

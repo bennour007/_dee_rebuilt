@@ -1,0 +1,7 @@
+# Not needed for the page: earlier versions, and files that hold the authors' source data
+archive/
+*.rds
+.quarto/
+*_files/
+*.html.md
+.Rhistory

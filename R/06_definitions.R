@@ -1,0 +1,69 @@
+# The single source of every definition: margin notes, links in the plots, hover text and glossary.
+def_list <- list(
+ "The building blocks" = list(
+  pillar = c("Pillar", "One of the twelve building blocks of the index, from 0 to 100. Each pillar multiplies a digital side (infrastructure or users) by an entrepreneurship side (institutions or agents), so it is high only when both sides are strong."),
+  equal = c("Average Equalization", "The step in the published method that gives all twelve pillars the same average over all countries and years, with one exponent per pillar. The pillars before the penalty are the scores after this step. It makes pillars comparable overall. It does not look at the level of a country."),
+  pen = c("Penalised pillar", "The pillar score after the penalty: the score before it, minus the points lost. These are the scores that are averaged into the index."),
+  dee = c("DEE Index", "The overall score of a country, from 0 to 100. It measures how well conditions in the country support digital entrepreneurship. It is the average of the four sub-indices, each of which is the average of three penalised pillars."),
+  de = c("DE", "Digital Ecosystem: the average of the twelve digital-side variables (infrastructure and users). It is not built from pillars, so the published DE carries no penalty."),
+  ee = c("EE", "Entrepreneurship Ecosystem: the average of the twelve entrepreneurship-side variables (institutions and agents). It is not built from pillars, so the published EE carries no penalty."),
+  sub = c("Sub-indices", "Four groups of three pillars: DTI, DUC, DMSP and DTE. Each sub-index is the average of its three penalised pillars."),
+  dti = c("DTI", "Digital Technology Infrastructure: Digital Openness, Digital Competition and Digital Security."),
+  duc = c("DUC", "Digital User Citizenship: Digital Literacy, Digital Privacy and Digital Rights."),
+  dmsp = c("DMSP", "Digital Multi-Sided Platform: Networking, Matchmaking and Financial Facilitation."),
+  dte = c("DTE", "Digital Technology Entrepreneurship: Digital Absorption, Digital Startup Support and Digital Scaleup Support.")),
+ "The penalty" = list(
+  weakest = c("Weakest pillar (bottleneck)", "The pillar that holds the country back most. In the published version it is the lowest pillar. In the proposed version it is the lowest level-adjusted pillar, which is always the one furthest below its usual score."),
+  distance = c("Distance to the weakest pillar", "How many points a pillar stands above the weakest one."),
+  penalty = c("Penalty for Bottleneck", "The rule that takes points off every pillar except the weakest one. The further a pillar is ahead of the weakest, the more it loses, because strengths cannot fully work while one part of the ecosystem lags."),
+  lost = c("Points lost", "What the penalty takes off a score: the score before the penalty minus the score after it."),
+  payoff = c("Effect on the index", "How much the DEE Index would change if this pillar rose by 10 points (at most to 100) and the others stayed the same. It follows from the formula. It does not measure the effect of a policy.")),
+ "The added step" = list(
+  level = c("Level of a country", "The country's average over its pillars. When one pillar is judged, the level is the average of the other eleven, so that the pillar does not judge itself."),
+  usual = c("Usual score", "The average score on this pillar of all countries at the same level, all years together. It is read from a table with one row for each band of 20 points. It describes what is common; it is not a target."),
+  sdist = c("Distance from usual", "The pillar score minus its usual score. Zero: as expected at this level. Minus 10: ten points lower than countries at the same level."),
+  adjusted = c("Level-adjusted pillar", "The country's level plus the pillar's distance from its usual score. It replaces the average-equalized pillar just before the penalty.")),
+ "The versions and the two dials" = list(
+  dial1 = c("Dial 1: the added step", "How much of the added step is applied. 0%: the pillars are used as published. 100%: every pillar is replaced by its level-adjusted score. In between: part of the way."),
+  dial2 = c("Dial 2: the penalty", "The strength of the penalty. 0: nothing is taken off. 1: the published penalty. Above 1: the same distance costs more points."),
+  vnone = c("No penalty", "The plain average of the published pillars. (Dial 1 at 0%, dial 2 at 0.)"),
+  vpub = c("Published version", "The index as in the 2026 report. (Dial 1 at 0%, dial 2 at 1.)"),
+  vprop = c("Proposed version", "The published index with one added step: the pillars are also equalized at each level before the penalty. (Dial 1 at 100%, dial 2 at 1.)"),
+  vwhatif = c("What if?", "The proposed step with a penalty four times stronger. It is shown as a warning, not as a proposal."),
+  vmix = c("A version in between", "The dials stand between the named versions. The formula is the same."),
+  hold = c("Hold", "A button on each figure. A held figure keeps its country, year and version while the other figures follow the control bar. Press Release to let it move again."),
+  red = c("Red area", "Settings for which a small improvement in some pillar would lower the index of its own country (2024). The darker the red, the more such cases. An index should not do this.")),
+ "Reading the figures" = list(
+  corr = c("Correlation", "How closely two scores move together across countries, from \u22121 to 1. Near 1: high on one means high on the other. Near 0: one says little about the other. Below 0: high on one tends to go with low on the other."),
+  avgcorr = c("Average correlation", "The mean of all correlations between different pillars (66 pairs for twelve pillars). Positive and negative values can cancel out."),
+  factor = c("Common factor", "The share of all differences between countries, over the twelve pillars, that a single underlying score could account for (the first principal component)."),
+  cigar = c("Cigar and cloud", "The shape of the dots in 3D. A long, thin shape along the dashed line means that the three scores repeat the same information. A round shape means that each adds its own."),
+  zoom = c("Zoom in", "Enlarges the cloud to fill the box. It changes the scale only, not the data. Extreme countries may fall outside the box."),
+  eco = c("DE, EE and DEE", "DE (Digital Ecosystem) and EE (Entrepreneurship Ecosystem) are the two halves of the ecosystem. DEE is the overall index."),
+  tuned = c("Tuned weights", "Indicator weights chosen by computer for one purpose: to make the correlation between pillars as low as possible. Each weight may go from half to double its present value."),
+  random = c("Random weights", "Weights drawn at random between half and double their present value. They show how much the results depend on the choice of weights."),
+  rankcorr = c("Rank correlation", "How similar two rankings are. 1 means the same order."),
+  rankchange = c("Change in rank", "Places gained or lost against the published ranking of the same year and index."),
+  diffweak = c("Different weakest pillar", "The share of countries for which this version names another weakest pillar than the published one."),
+  avgpen = c("Average penalty", "The mean of points lost over all countries, on the DEE Index."),
+  sd = c("Standard deviation", "The typical distance of a country from the average. Higher: countries are further apart. Lower: they are closer together."),
+  bars = c("Bars, lines and white marks", "Bar: the middle half of countries. White mark: the median country. Line: from the 10th to the 90th percentile, which leaves out the lowest and highest tenth."),
+  sides = c("The step on DE and EE", "An optional addition. The same step and the same penalty are applied to the twelve variables of each side. The published DE and EE do not do this."),
+  income = c("Income groups", "The World Bank groups recorded in the workbook. One country, Venezuela, has no group in 2024.")),
+ "The twelve pillars" = list(
+  p1 = c("Digital Openness", "Openness of digital markets and access to digital technologies. Network coverage and mobile subscriptions, times ICT regulation and internet regulation."),
+  p2 = c("Digital Competition", "Competitive conditions for innovation and entry. Mobile tariffs and handset prices, times business freedom, regulatory quality and the competition framework."),
+  p3 = c("Digital Security", "Security and trust in the digital environment. Secure internet servers, times the technical and organisational parts of the Global Cybersecurity Index."),
+  p4 = c("Digital Literacy", "Digital skills of users. Internet users and literacy, times human capital, e-participation and tertiary enrolment."),
+  p5 = c("Digital Privacy", "Protection of personal data and privacy. Internet access at home, times cybersecurity law and capacity, e-commerce adoption and privacy protection."),
+  p6 = c("Digital Rights", "Protection of digital participation. Digital access and its gender gap, times political freedom, fundamental rights and intellectual property rights."),
+  p7 = c("Networking", "Connections made through platforms. Social media users, firms with a website and e-government, times locally developed apps and language support."),
+  p8 = c("Matchmaking", "Matching of users, entrepreneurs and resources on platforms. Mobile ownership combined with GDP, and online buying, times software developers and developer groups."),
+  p9 = c("Financial Facilitation", "Digital financial services. Mobile broadband, bank cards and digital payments, times fintech firms."),
+  p10 = c("Digital Absorption", "Use of digital technology by established firms. Mobile internet speed and access to electricity, times software spending, access to finance, skilled staff, computer science universities, industry activity and AI firms."),
+  p11 = c("Digital Startup Support", "Support for new digital ventures. Internet domains, spectrum and R&D, times early-stage venture capital, researchers, engineering universities, accelerators and AI startups."),
+  p12 = c("Digital Scaleup Support", "Support for growing digital ventures. Connected devices, data centres, energy and technology companies, times later-stage venture capital, managers, business universities, support services and AI scaleups.")))
+defs <- do.call(rbind, lapply(names(def_list), function(g) { x <- def_list[[g]]
+  data.frame(group = g, id = names(x), term = sapply(x, `[`, 1), text = sapply(x, `[`, 2), row.names = NULL) }))
+stopifnot(!anyDuplicated(defs$id), !anyNA(defs))
+only_html <- c("dial1", "dial2", "vmix", "red", "zoom", "cigar", "sides", "payoff", "hold")   # about the interactive part only
